@@ -57,6 +57,42 @@ html,body,button,a,input,textarea,select,summary,label{touch-action:pan-x pan-y}
 
 /* Keep single-finger scrolling and avoid focus zoom on iPhone. */
 input,textarea,select{font-size:16px!important}
+/* Chrono autonome */
+.solo-page{max-width:620px;margin-inline:auto;display:grid;gap:14px}
+.solo-page .page-head{margin-bottom:0}
+.solo-mode,.solo-sound{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:650;font-size:13px}
+.solo-mode select,.solo-sound select{width:auto;max-width:62%;min-height:44px}
+.solo-display{text-align:center;padding:clamp(16px,5vw,28px);display:grid;gap:8px;align-items:center;justify-items:center;min-height:236px}
+#solo-phase{font-size:14px;font-weight:700;min-height:20px}
+.solo-time{font-size:clamp(46px,16vw,86px);font-weight:760;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.07em;padding-inline-end:.06em;white-space:nowrap}
+#solo-round{min-height:18px;font-size:13px;color:var(--muted)}
+.solo-display[data-solo-phase=rest]{background:#f5f8fb}
+.solo-display[data-solo-phase=prep]{background:#fffcf5}
+.solo-display.solo-final .solo-time{color:#ab4f0e}
+.solo-display[data-solo-phase=done] #solo-phase{color:#356241}
+#solo-progress{width:min(100%,320px);height:7px;accent-color:#252a32}
+#solo-progress[hidden]{display:none}
+.solo-controls{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px}
+.solo-controls .btn{min-height:44px;padding-inline:12px}
+.solo-controls .solo-start{min-width:106px;background:#242930;color:white;border-color:#242930}
+.solo-settings{padding:14px}
+.solo-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 10px}
+.solo-field{display:block;width:100%;margin:0;padding:0;border:0;min-width:0;font-size:12px;font-weight:700}
+.solo-field legend,.solo-field>span{display:block;margin:0 0 6px;padding:0;color:var(--muted)}
+.solo-field input{padding:6px;min-height:44px;font-variant-numeric:tabular-nums}
+.solo-digits{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;gap:4px}
+.solo-digits label{display:grid;justify-items:center;gap:3px;min-width:0}
+.solo-digits input{width:100%;text-align:center;appearance:textfield;-moz-appearance:textfield}
+.solo-digits input::-webkit-inner-spin-button,.solo-digits input::-webkit-outer-spin-button{appearance:none;margin:0}
+.solo-digits>span{align-self:start;padding-top:12px}
+.solo-digits small{color:var(--muted);font-size:10px;font-weight:500}
+.solo-meta{font-size:12px;margin:0}
+.solo-meta:empty{display:none}
+.solo-laps ol{list-style:none;padding:0;margin:6px 0 0}
+.solo-laps li{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr auto auto;gap:12px;padding:8px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.solo-laps li span:last-child{color:var(--muted)}
+.nav [data-page=chrono].solo-nav-running{color:#a44912;font-variant-numeric:tabular-nums;font-weight:730}
+
 </style>
 </head>
 <body>
@@ -150,8 +186,8 @@ const sessions=()=>db.programs.flatMap(p=>p.sessions);
 const session=id=>sessions().find(s=>s.id===id);
 const editing=()=>session(editSessionId);
 function goto(p){page=p;render();window.scrollTo({top:0});}
-function render(){showError();$('#settings-btn').innerHTML=icon('settings');$('#nav').innerHTML=[['home','home','Accueil'],['program','program','Programme'],['history','history','Historique'],['perf','perf','Perf']].map(([a,i,t])=>btn(a==='start'?`<span class="plus">${icon(i)}</span><span>${t}</span>`:icon(i)+`<span>${t}</span>`,'nav',`data-page="${a}" ${page===a?'aria-current="page"':''}`,page===a?'active':'')).join('');
- $('#app').innerHTML=page==='home'?homeView():page==='program'?programView():page==='catalog'?catalogView():page==='editor'?editorView():page==='workout'?workoutView():page==='history-edit'?historyEditView():page==='history'?historyView():page==='perf'?perfView():settingsView();if(page==='program')$('#app').insertAdjacentHTML('beforeend',lfProgramTools());lfRender();lfSessionTools();lfCleanSession();tick();syncScreenLock();if(page!=='workout'||!db.draft||db.settings.timerSound===false)releaseTimerAudio();updateSoundStatus();tickTimerSounds();}
+function render(){showError();$('#settings-btn').innerHTML=icon('settings');$('#nav').innerHTML=[['home','home','Accueil'],['program','program','Programme'],['chrono','clock','Chrono'],['history','history','Historique'],['perf','perf','Perf']].map(([a,i,t])=>btn(a==='start'?`<span class="plus">${icon(i)}</span><span>${t}</span>`:icon(i)+`<span>${t}</span>`,'nav',`data-page="${a}" ${page===a?'aria-current="page"':''}`,page===a?'active':'')).join('');
+ $('#app').innerHTML=page==='home'?homeView():page==='program'?programView():page==='catalog'?catalogView():page==='editor'?editorView():page==='workout'?workoutView():page==='history-edit'?historyEditView():page==='history'?historyView():page==='perf'?perfView():page==='chrono'?soloView():settingsView();if(page==='program')$('#app').insertAdjacentHTML('beforeend',lfProgramTools());lfRender();lfSessionTools();lfCleanSession();tick();soloPaint(soloRun?soloSample(soloRun):null);syncScreenLock();if(!soloKeepsAudio()&&(page!=='workout'||!db.draft||db.settings.timerSound===false))releaseTimerAudio();updateSoundStatus();tickTimerSounds();}
 function stats(){const h=db.history.filter(h=>h.date>=weekStart&&h.date<addDays(weekStart,7));return {count:h.length,sets:h.reduce((n,h)=>n+(h.champion?champSummary(h).series+champSummary(h).emom:(h.exercises||[]).reduce((n,e)=>n+e.blocks.reduce((n,b)=>n+b.rows.filter(r=>r.done&&!r.warmup).length,0),0)),0),km:h.reduce((n,h)=>n+(h.kind==='run'?Number(h.distance)||0:0),0)};}
 
 function activitySubtitle(h){if(h.champion||session(h.sessionId)?.champion)return (h.champion||session(h.sessionId).champion).blocks.length+' blocs · Champion';if(h.kind==='workout')return `${(h.exercises||session(h.sessionId)?.exercises||[]).length} exercices`;if(h.kind==='run')return [h.distance?fmt(h.distance)+' km':null,h.duration?fmt(h.duration)+' min':null].filter(Boolean).join(' · ')||'Sortie course à pied';return h.result||'WOD personnel';}
@@ -159,7 +195,29 @@ function weekView(){const expanded=page!=='home'||weekExpanded;return `<div clas
 
 function agendaView(k){const hs=db.history.filter(h=>h.date===k),plans=db.plan.filter(p=>p.date===k&&!db.history.some(h=>h.planId===p.id));return plans.map(p=>`<div class="agenda-item"><div class="activity-icon ${p.kind}">${icon(p.kind)}</div><div class="grow"><h3>${esc(p.title)}</h3><p>Prévu · ${esc(activitySubtitle(p))}</p></div>${ib('edit','plan-edit',`data-id="${p.id}"`,'Modifier ou déplacer')}${ib('arrow','plan-start',`data-id="${p.id}"`,'Démarrer ou noter le résultat')}</div>`).join('')+hs.map(h=>`<div class="agenda-item"><div class="activity-icon ${h.kind}">${icon(h.kind)}</div><div class="grow"><h3>${esc(h.title)}</h3><p>${esc(activitySubtitle(h))}</p></div><span class="pill done">Fait</span>${ib('next','history-detail',`data-id="${h.id}"`,'Détail de l’activité')}</div>`).join('')+(!plans.length&&!hs.length?'<p class="muted" style="padding-top:18px">Journée libre. À toi de choisir.</p>':'');}
 function progressRows(limit=4){const groups=new Map();for(const m of measurements()){const k=JSON.stringify([norm(m.name),m.mode]);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(m);}const all=[...groups.values()].sort((a,b)=>b.at(-1).date.localeCompare(a.at(-1).date)).slice(0,limit);return all.map(ms=>{const last=ms.at(-1),weighted=ms.some(m=>m.rows.some(r=>r.weight>0)),values=ms.slice(-12).map(m=>Math.max(...m.rows.map(r=>weighted?r.weight||0:r.reps||0))),pdc=last.mode==='pdc',latest=values.at(-1),previous=values.at(-2),delta=previous===undefined?null:Math.round((latest-previous)*10)/10,bestRow=last.rows.reduce((a,r)=>!a||r.weight>a.weight||r.weight===a.weight&&r.reps>a.reps?r:a,null);const detail=weighted?`${pdc?'+':''}${fmt(bestRow.weight)} kg · ${bestRow.reps} reps`:`${fmt(latest)} reps · PDC`;return `<div class="progress-row"><span class="progress-icon">${icon(pdc?'pdc':'workout')}</span><div><div class="progress-name">${esc(last.name)}</div><div class="progress-detail">${esc(detail)}</div></div><span class="progress-change ${delta<0?'negative':''}" title="Écart avec le précédent entraînement">${delta===null?'':delta===0?'Stable':`${delta>0?'↑ +':'↓ '}${fmt(delta)} ${weighted?'kg':'reps'}`}</span><div class="progress-spark">${values.length>=2?spark(values):'<span class="first-data">1 séance</span>'}</div></div>`;}).join('')||`<div class="card empty">${icon('perf')}Tes premières séances feront apparaître ici tes records et tes courbes.</div>`;}
-function homeView(){const today=dayKey(),st=stats(),p=db.plan.filter(p=>p.date>=today&&!db.history.some(h=>h.planId===p.id)).sort((a,b)=>a.date.localeCompare(b.date))[0],suggested=!p&&!db.draft?champNext():null,future=!!p&&p.date>today;const title=db.draft?db.draft.title:p?p.title:suggested?suggested.name:'À toi de jouer.',when=p?(p.date===today?'Aujourd’hui':p.date===addDays(today,1)?'Demain':dateLabel(p.date)):'',sub=db.draft?`${db.draft.champion?.blocks.length||db.draft.exercises.length} blocs / exercices · séance en cours`:p?`${when} · ${activitySubtitle(p)}`:suggested?`${suggested.champion?.blocks.length||suggested.exercises.length} blocs / exercices · aucune séance planifiée`:'Choisis une séance pour commencer.',action=db.draft?'resume':p?(future?'upcoming-plan':'plan-start'):suggested?'session-start':'start',attrs=p?`data-id="${p.id}"`:suggested?`data-id="${suggested.id}"`:'';return `<div class="page-head home-head"><h1>Bonjour Félix</h1><p class="muted">${esc(dateLabel(dayKey()))}</p></div>${migrationNotice?'<div class="notice" style="margin-bottom:16px">Tes anciennes données disponibles sur cet appareil ont été reprises. Exporte une sauvegarde dans les réglages pour en garder une copie.</div>':''}<div class="home-layout"><div class="card hero ${!p&&!suggested&&!db.draft?'hero-empty':''}"><div><div class="hero-label">${db.draft?'Ta séance en cours':p?(future?'Ton prochain entraînement':'Séance du jour'):suggested?'Séance proposée':'À toi de jouer'}</div><h2>${esc(title)}</h2><div class="hero-meta"><span>${icon(db.draft?'workout':p?.kind||'workout')}${esc(sub)}</span></div></div><div class="hero-actions">${btn((db.draft?'Reprendre':future?'Voir le planning':p||suggested?'Commencer':'Choisir ma séance')+' '+icon('next'),action,attrs)}${p&&!db.draft?btn('Changer','plan-edit',`data-id="${p.id}"`,'text-btn'):''}</div></div><div class="home-week">${weekView()}<div class="week-statline"><span><b>${st.count}</b> entraînements</span><span><b>${st.sets}</b> séries / tours / intervalles</span><span><b>${fmt(st.km)}</b> km courus</span></div></div><div class="home-progress"><div class="section"><h2>${icon('perf')} Ta progression</h2>${btn('Voir tout','nav','data-page="perf"','text-btn')}</div><div class="progress-list">${progressRows()}</div></div>${champHomeProgress()}</div>`;}
+function homeView(){
+ const today=dayKey(),st=stats(),draft=db.draft;
+ const done=new Set(db.history.map(h=>h.planId).filter(Boolean));
+ const pending=db.plan.filter(p=>p.date>=today&&!done.has(p.id)).sort((a,b)=>a.date.localeCompare(b.date));
+ const due=pending.find(p=>p.date===today), upcoming=pending.find(p=>p.date>today);
+ const next=draft?null:champNext();
+ const p=due||(!next&&upcoming)||null;
+ const future=!!p&&p.date>today;
+ const suggested=!p&&next;
+ const nextPlan=next&&pending.find(q=>q.kind==='workout'&&q.sessionId===next.id&&q.date>today);
+ const nextAction=nextPlan?'plan-start':'session-start';
+ const nextAttrs=next?`data-id="${nextPlan?.id||next.id}"`:'';
+ const title=draft?draft.title:p?p.title:suggested?suggested.name:'À toi de jouer.';
+ const when=p?(p.date===today?'Aujourd’hui':p.date===addDays(today,1)?'Demain':dateLabel(p.date)):'';
+ const sub=draft?`${draft.champion?.blocks.length||draft.exercises.length} blocs / exercices · séance en cours`:p?`${when} · ${activitySubtitle(p)}`:suggested?(currentProgram()?.name||''):'Choisis une séance pour commencer.';
+ const action=draft?'resume':p?(future&&p.kind!=='workout'?'upcoming-plan':'plan-start'):suggested?nextAction:'start';
+ const attrs=p?`data-id="${p.id}"`:nextAttrs;
+ const label=draft?'Reprendre':action==='upcoming-plan'?'Voir le planning':p||suggested?'Commencer':'Choisir ma séance';
+ const secondary=!draft&&due&&next&&!(due.kind==='workout'&&due.sessionId===next.id)
+   ?btn('Suivante : '+esc(next.name),nextAction,nextAttrs,'text-btn')
+   :!draft&&p&&!future?btn('Changer','plan-edit',`data-id="${p.id}"`,'text-btn')
+   :!draft&&upcoming&&action!=='upcoming-plan'?btn('Voir le planning','upcoming-plan',`data-id="${upcoming.id}"`,'text-btn'):'';
+ return `<div class="page-head home-head"><h1>Bonjour Félix</h1><p class="muted">${esc(dateLabel(dayKey()))}</p></div>${migrationNotice?'<div class="notice" style="margin-bottom:16px">Tes anciennes données disponibles sur cet appareil ont été reprises. Exporte une sauvegarde dans les réglages pour en garder une copie.</div>':''}<div class="home-layout"><div class="card hero ${!p&&!suggested&&!db.draft?'hero-empty':''}"><div><div class="hero-label">${db.draft?'Ta séance en cours':p?(future?'Ton prochain entraînement':'Séance du jour'):suggested?'Prochaine séance':'À toi de jouer'}</div><h2>${esc(title)}</h2><div class="hero-meta"><span>${icon(db.draft?'workout':p?.kind||'workout')}${esc(sub)}</span></div></div><div class="hero-actions">${btn(label+' '+icon('next'),action,attrs)}${secondary}</div></div><div class="home-week">${weekView()}<div class="week-statline"><span><b>${st.count}</b> entraînements</span><span><b>${st.sets}</b> séries / tours / intervalles</span><span><b>${fmt(st.km)}</b> km courus</span></div></div><div class="home-progress"><div class="section"><h2>${icon('perf')} Ta progression</h2>${btn('Voir tout','nav','data-page="perf"','text-btn')}</div><div class="progress-list">${progressRows()}</div></div>${champHomeProgress()}</div>`;}
 
 function programView(){if(currentProgram()?.champion)return champProgramView();const p=currentProgram();return `<div class="page-head"><h1>Programme</h1><p class="muted">Tes séances. Une semaine qui s’adapte à toi.</p>${db.programs.some(p=>p.champion)?'':btn('Ajouter Champion niveau 2','ch-install','','btn secondary')}</div><div class="program-actions">${p?`<select aria-label="Programme actif" data-input="program-select">${db.programs.map(p=>`<option value="${p.id}" ${p.id===currentProgram().id?'selected':''}>${esc(p.name)}${p.archived?' (archivé)':''}</option>`).join('')}</select>`:''}${btn('+ Programme','program-add','','btn secondary')}${btn('Mes exercices','nav','data-page="catalog"','btn secondary')}</div>${p?`<div class="card program-overview"><div class="row between"><div><div class="eyebrow">Programme actuel</div><h2>${esc(p.name)}</h2>${programOptionsSummary(p)}<p class="muted" style="font-size:11px;margin-top:7px">${p.sessions.length} séances · planning libre</p></div><div class="row">${ib('edit','program-rename',`data-id="${p.id}"`,'Modifier le programme')}${ib('trash','program-delete',`data-id="${p.id}"`,'Supprimer le programme')}</div></div></div>${weekView()}<div class="section"><h2>Mes séances</h2>${ib('plus','session-add',`data-id="${p.id}"`,'Créer une séance')}</div><div>${organizedSessionList(p)}</div>${btn('+ Créer une séance','session-add',`data-id="${p.id}"`,'btn secondary full')}`:emptyState('Donne un nom à ton programme, puis crée tes séances.',btn('Créer mon programme','program-add'))}`;}
 
@@ -270,7 +328,7 @@ function prDetail(id){const p=(db.settings.prPins||[]).find(p=>p.id===id);if(!p)
 function newWorkoutPRs(h){const before=measurements().filter(m=>m.date<=h.date),current=h.exercises.map(e=>({name:e.name,mode:e.mode,date:h.date,rows:e.blocks.flatMap(b=>b.rows)})),candidates=[...(db.settings.prPins||[])];for(const e of h.exercises){candidates.push({name:e.name,mode:e.mode,metric:'load'});if(e.mode==='pdc')candidates.push({name:e.name,mode:e.mode,metric:'reps',load:0});}return [...new Map(candidates.map(p=>[prKey(p),p])).values()].flatMap(p=>{const old=prBest(prPoints(p,before)),next=prBest(prPoints(p,current));return old&&next&&next.value>old.value?[{name:p.name,label:prLabel(p),value:prValue(p,next.value),old:prValue(p,old.value)}]:[];});}
 function perfView(){const pins=db.settings.prPins||[],exs=prExercises();return `<div class="page-head"><div class="eyebrow">Tes progrès, tes repères</div><h1>Tes performances.</h1><p class="muted">Tes records réalisés, dans l’ordre que tu choisis.</p></div><div class="section"><h2>Mes PR épinglés</h2>${btn('+ Épingler','pr-add','','btn secondary')}</div><div class="pr-grid">${pins.map(prCard).join('')||emptyState('Épingle tes exercices et choisis le record que tu veux suivre : charge, reps ou charge sur 5 reps.')}</div><details class="card" style="margin-top:24px"><summary>Tous mes exercices · ${exs.length}</summary><div class="stack" style="margin-top:16px">${exs.map(e=>`<div class="row between"><div><b>${esc(e.name)}</b><p class="muted">${e.mode==='pdc'?'PDC / lest':'Poids total'}</p></div>${btn('Épingler','pr-add',`data-name="${esc(e.name)}" data-mode="${e.mode}"`,'text-btn')}</div>`).join('')||emptyState('Tes exercices apparaîtront ici.')}</div></details><p class="muted" style="font-size:12px;margin-top:18px">Les records se mettent à jour avec ton historique. Échauffements exclus. Aucune estimation de 1RM.</p>`;}
 
-function settingsView(){return `<div class="page-head"><h1>Les essentiels.</h1><p class="muted">Quelques réglages, et tes données à portée de main.</p></div><div class="stack"><div class="card"><h2>Tes sauvegardes</h2><p class="muted" style="margin-top:10px">L’application enregistre sur cet appareil. Un fichier exporté permet de restaurer tes données si le stockage du navigateur est effacé.</p><p class="muted" style="font-size:12px;margin-top:10px">Dernier export : ${db.settings.lastExport?new Date(db.settings.lastExport).toLocaleString('fr-FR'):'aucun'}</p><div class="foot-actions">${btn(icon('save')+' Exporter','export')}${btn('Restaurer un fichier','import','','btn neutral')}</div>${db.legacyArchive?'<p class="muted" style="margin-top:12px;font-size:12px">L’export inclut aussi une archive des données de l’ancienne version.</p>':''}</div><div class="card"><h2>Repos entre les séries</h2><label class="group-option"><input type="checkbox" data-input="auto-rest-setting" ${db.settings.autoRest!==false?'checked':''}><span>Activer le repos automatique</span></label><label class="label" for="rest-seconds">Durée en secondes (0 = désactivé)</label><input type="number" min="0" max="1800" step="5" id="rest-seconds" value="${db.settings.rest}" data-input="rest-setting"><p class="muted" style="font-size:12px;margin-top:10px">Le repos démarre après une série classique, ou après le dernier exercice d’un biset / superset quand le tour est validé. L’EMOM possède son propre chrono visuel.</p></div><div class="card"><h2>Préremplissage</h2><label class="group-option"><input type="checkbox" data-input="prefill-setting" ${db.settings.prefill!==false?'checked':''}><span>Reprendre les charges et reps de la dernière séance<small>Les séries restent à valider. Le RPE reste vide.</small></span></label></div><div class="card"><h2>Son des chronos</h2>${soundControls()}<p class="muted" style="font-size:12px;margin-top:10px">Les bips se mélangent à ta musique. Sur iPhone, désactive le mode silencieux pour les entendre.</p><p class="muted" style="font-size:12px">Trois bips en fin de repos et de chaque minute EMOM, puis un signal à zéro. Garde la séance affichée pour entendre les alertes.</p></div><div class="card"><h2>À propos</h2><p class="muted" style="margin-top:10px">LaForge · version complète 3.10.6 · interface blanche<br>Musculation, PDC, WOD et course. Sans compte.</p></div></div>`;}
+function settingsView(){return `<div class="page-head"><h1>Les essentiels.</h1><p class="muted">Quelques réglages, et tes données à portée de main.</p></div><div class="stack"><div class="card"><h2>Tes sauvegardes</h2><p class="muted" style="margin-top:10px">L’application enregistre sur cet appareil. Un fichier exporté permet de restaurer tes données si le stockage du navigateur est effacé.</p><p class="muted" style="font-size:12px;margin-top:10px">Dernier export : ${db.settings.lastExport?new Date(db.settings.lastExport).toLocaleString('fr-FR'):'aucun'}</p><div class="foot-actions">${btn(icon('save')+' Exporter','export')}${btn('Restaurer un fichier','import','','btn neutral')}</div>${db.legacyArchive?'<p class="muted" style="margin-top:12px;font-size:12px">L’export inclut aussi une archive des données de l’ancienne version.</p>':''}</div><div class="card"><h2>Repos entre les séries</h2><label class="group-option"><input type="checkbox" data-input="auto-rest-setting" ${db.settings.autoRest!==false?'checked':''}><span>Activer le repos automatique</span></label><label class="label" for="rest-seconds">Durée en secondes (0 = désactivé)</label><input type="number" min="0" max="1800" step="5" id="rest-seconds" value="${db.settings.rest}" data-input="rest-setting"><p class="muted" style="font-size:12px;margin-top:10px">Le repos démarre après une série classique, ou après le dernier exercice d’un biset / superset quand le tour est validé. L’EMOM possède son propre chrono visuel.</p></div><div class="card"><h2>Préremplissage</h2><label class="group-option"><input type="checkbox" data-input="prefill-setting" ${db.settings.prefill!==false?'checked':''}><span>Reprendre les charges et reps de la dernière séance<small>Les séries restent à valider. Le RPE reste vide.</small></span></label></div><div class="card"><h2>Son des chronos</h2>${soundControls()}<p class="muted" style="font-size:12px;margin-top:10px">Les bips se mélangent à ta musique. Sur iPhone, désactive le mode silencieux pour les entendre.</p><p class="muted" style="font-size:12px">Trois bips en fin de repos et de chaque minute EMOM, puis un signal à zéro. Garde la séance affichée pour entendre les alertes.</p></div><div class="card"><h2>À propos</h2><p class="muted" style="margin-top:10px">LaForge · version complète 3.11.0 · interface blanche<br>Musculation, PDC, WOD et course. Sans compte.</p></div></div>`;}
 function exportData(){const payload=blocked?{app:'LaForge',version:1,exportedAt:new Date().toISOString(),data:{[KEY]:localStorage.getItem(KEY),laforge_db:localStorage.getItem('laforge_db'),session_log:localStorage.getItem('session_log')}}:{app:'LaForge',version:2,exportedAt:new Date().toISOString(),data:db};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='laforge-sauvegarde-'+dayKey()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);if(!blocked)change(()=>db.settings.lastExport=new Date().toISOString());toast('Fichier de sauvegarde préparé. Garde-le dans tes fichiers.');}
 async function importData(file){if(!file)return;try{const p=JSON.parse(await file.text());let s;if(p.app!=='LaForge'||!p.data)throw Error('Ce fichier n’est pas une sauvegarde LaForge.');if(p.version===2){s=p.data;validate(s);}else if(p.version===1&&p.data[KEY]){s=JSON.parse(p.data[KEY]);validate(s);}else if(p.version===1&&(p.data.laforge_db||p.data.session_log)){s=migrate(p.data);validate(s);}else throw Error('Format non reconnu.');if(!confirm(`Restaurer cette sauvegarde (${s.programs.length} programmes, ${s.history.length} activités) ? Les données actuelles de cette version seront remplacées.`))return;seedExercises(s);localStorage.setItem(KEY,JSON.stringify(s));db=s;blocked=false;storageError='';migrationNotice=false;closeModal();goto('home');toast('Sauvegarde restaurée.');}catch(e){toast('Import impossible : '+e.message);}finally{$('#import-file').value='';}}
 function tick(){lfTick();champTick();tickEmomFocus();const d=db.draft;if(!d||page!=='workout')return;const elapsed=$('#elapsed');if(elapsed)elapsed.textContent=Math.floor((Date.now()-Date.parse(d.startedAt))/60000)+' min';const rest=$('#rest-display');if(rest)rest.innerHTML='';
@@ -282,10 +340,10 @@ function soundControls(){const enabled=db.settings.timerSound!==false;return `<d
 function updateSoundStatus(){const message=db.settings.timerSound!==false&&audioFailed?'Son indisponible. Réessaie depuis les réglages.':'';document.querySelectorAll('[data-sound-status]').forEach(el=>{el.textContent=message;el.hidden=!message;});}
 function configureTimerAudio(){try{if(navigator.audioSession)navigator.audioSession.type='ambient';}catch{}}
 function releaseTimerAudio(){stopTimerSounds();try{if(navigator.audioSession)navigator.audioSession.type='auto';}catch{}if(timerAudio?.state==='running')timerAudio.suspend?.().catch(()=>{});}
-async function unlockTimerAudio(){if(db.settings.timerSound===false)return false;try{configureTimerAudio();const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Audio unavailable');if(!timerAudio||timerAudio.state==='closed'){timerAudio=new C();timerAudio.addEventListener('statechange',updateSoundStatus);}if(timerAudio.state!=='running')await timerAudio.resume();audioFailed=timerAudio.state!=='running';updateSoundStatus();return !audioFailed;}catch{audioFailed=true;updateSoundStatus();return false;}}
+async function unlockTimerAudio(forSolo=false){if(!forSolo&&db.settings.timerSound===false)return false;try{configureTimerAudio();const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error('Audio unavailable');if(!timerAudio||timerAudio.state==='closed'){timerAudio=new C();timerAudio.addEventListener('statechange',updateSoundStatus);}if(timerAudio.state!=='running')await timerAudio.resume();audioFailed=timerAudio.state!=='running';updateSoundStatus();return !audioFailed;}catch{audioFailed=true;updateSoundStatus();return false;}}
 function stopTimerSounds(){for(const node of soundNodes){try{node.stop();}catch{}}soundNodes.clear();}
-function timerTone(final=false,delay=0){if(db.settings.timerSound===false||timerAudio?.state!=='running'||document.visibilityState!=='visible')return;try{const osc=timerAudio.createOscillator(),gain=timerAudio.createGain(),at=timerAudio.currentTime+delay,duration=final?0.32:0.12;osc.type='sine';osc.frequency.setValueAtTime(final?1100:780,at);gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(0.16,at+0.012);gain.gain.setValueAtTime(0.16,at+duration-0.035);gain.gain.linearRampToValueAtTime(0,at+duration);osc.connect(gain);gain.connect(timerAudio.destination);soundNodes.add(osc);osc.onended=()=>{soundNodes.delete(osc);osc.disconnect();gain.disconnect();};osc.start(at);osc.stop(at+duration+0.01);}catch{audioFailed=true;updateSoundStatus();}}
-async function testTimerSound(){if(db.settings.timerSound===false){toast('Active les bips pour les tester.');return;}if(await unlockTimerAudio()){stopTimerSounds();[0,1,2].forEach(delay=>timerTone(false,delay));timerTone(true,3);setTimeout(()=>{if(page!=='workout')releaseTimerAudio();},3600);}}
+function timerTone(final=false,delay=0,soloVolume=null){if((soloVolume===null?db.settings.timerSound===false:!soloVolume)||timerAudio?.state!=='running'||document.visibilityState!=='visible')return;try{const osc=timerAudio.createOscillator(),gain=timerAudio.createGain(),at=timerAudio.currentTime+delay,duration=final?0.32:0.12;osc.type='sine';osc.frequency.setValueAtTime(final?1100:780,at);gain.gain.setValueAtTime(0,at);const level=soloVolume===null?0.16:[0,0.07,0.16,0.30][soloVolume];gain.gain.linearRampToValueAtTime(level,at+0.012);gain.gain.setValueAtTime(level,at+duration-0.035);gain.gain.linearRampToValueAtTime(0,at+duration);osc.connect(gain);gain.connect(timerAudio.destination);soundNodes.add(osc);osc.onended=()=>{soundNodes.delete(osc);osc.disconnect();gain.disconnect();};osc.start(at);osc.stop(at+duration+0.01);}catch{audioFailed=true;updateSoundStatus();}}
+async function testTimerSound(){if(db.settings.timerSound===false){toast('Active les bips pour les tester.');return;}if(await unlockTimerAudio()){stopTimerSounds();[0,1,2].forEach(delay=>timerTone(false,delay));timerTone(true,3);setTimeout(()=>{if(page!=='workout'&&!soloKeepsAudio())releaseTimerAudio();},3600);}}
 function tickTimerSounds(){const d=db.draft;if(!d||page!=='workout'||document.visibilityState!=='visible'){soundClocks.clear();return;}const now=Date.now(),active=new Set();let cue=null;
  if(d.restUntil){const key=d.id+':rest',signature=d.restUntil,left=Math.ceil((d.restUntil-now)/1000),old=soundClocks.get(key);active.add(key);if(left>=1&&left<=3&&(!old||old.signature!==signature||old.value!==left))cue=false;else if(left===0&&old?.signature===signature&&old.value>0&&now-old.at<1500)cue=true;soundClocks.set(key,{signature,value:left,at:now});}
  for(const e of d.exercises)for(const b of e.blocks){if(b.kind!=='emom'||!b.timer)continue;const key=d.id+':emom:'+b.id;active.add(key);if(!b.timer.running)continue;const raw=Math.max(0,b.timer.elapsed+now-b.timer.started),second=Math.floor(raw/1000),cap=emomDuration(b)*60,old=soundClocks.get(key);if(!old||old.value!==second){if(second<cap&&second%60>=57){if(cue!==true)cue=false;}else if(second>0&&second<=cap&&second%60===0&&old&&old.value===second-1&&now-old.at<1500)cue=true;}soundClocks.set(key,{value:second,at:now});}
@@ -299,7 +357,7 @@ setInterval(tickTimerSounds,100);
 
 // Screen lock is transient: never stored with workout data.
 let screenLock=null,screenLockPending=false,screenLockState='idle',screenPageHidden=false;
-function wantsScreenLock(){return !!db.draft&&page==='workout'&&document.visibilityState==='visible'&&!screenPageHidden;}
+function wantsScreenLock(){return ((!!db.draft&&page==='workout')||soloRunning())&&document.visibilityState==='visible'&&!screenPageHidden;}
 function screenLockStatus(){const el=$('#screen-lock-status');if(!el)return;const active=screenLock&&!screenLock.released;el.innerHTML=active?'Écran maintenu allumé':screenLockState==='unsupported'?'Maintien de l’écran indisponible sur ce navigateur.':screenLockState==='blocked'?`Écran susceptible de se verrouiller. ${btn('Réessayer','screen-lock-retry','','text-btn')}<span class="screen-lock-help">Le téléphone peut refuser en mode économie d’énergie ou si la batterie est faible.</span>`:screenLockPending?'Maintien de l’écran…':'Maintien de l’écran en attente…';el.classList.toggle('screen-lock-active',!!active);}
 async function syncScreenLock(retry=false){
  if(!wantsScreenLock()){const previous=screenLock;screenLock=null;screenLockState='idle';if(previous&&!previous.released){try{await previous.release();}catch{}}screenLockStatus();return;}
@@ -785,6 +843,198 @@ document.addEventListener('submit',event=>{
 function lfPreventGestureZoom(event){if(event.cancelable)event.preventDefault();}
 ['gesturestart','gesturechange','gestureend','dblclick'].forEach(type=>document.addEventListener(type,lfPreventGestureZoom,{passive:false}));
 ['touchstart','touchmove'].forEach(type=>document.addEventListener(type,event=>{if(event.touches.length>1)lfPreventGestureZoom(event);},{passive:false}));
+
+/* Chrono autonome : état et réglages indépendants du carnet. */
+const soloKey='laforge_chrono_autonome_v1';
+const soloModes={
+ rounds:{label:'Rounds',prep:10,work:180,rest:60,count:5},
+ tabata:{label:'Tabata',prep:10,work:20,rest:10,count:8},
+ emom:{label:'EMOM',prep:10,work:60,rest:0,count:10},
+ countdown:{label:'Compte à rebours',prep:0,work:300,rest:0,count:1},
+ stopwatch:{label:'Chrono libre',prep:0,work:0,rest:0,count:1}
+};
+const soloVols={0:'Muet',1:'Faible',2:'Normal',3:'Fort'};
+function soloNormalize(mode,cfg={}){
+ const def=soloModes[mode],lim=(field,min,max)=>{
+  const raw=cfg[field],n=Number(raw);
+  return raw==null||raw===''||!Number.isInteger(n)||n<min||n>max?def[field]:n;
+ };
+ return {prep:lim('prep',0,600),work:lim('work',1,5999),rest:lim('rest',0,5999),count:lim('count',1,120)};
+}
+function soloLoad(){
+ let saved={};try{saved=JSON.parse(localStorage.getItem(soloKey)||'{}')||{};}catch{}
+ const configs=Object.fromEntries(Object.keys(soloModes).map(k=>[k,soloNormalize(k,saved.configs?.[k])]));
+ return {mode:Object.hasOwn(soloModes,saved.mode)?saved.mode:'rounds',volume:[0,1,2,3].includes(saved.volume)?saved.volume:2,configs};
+}
+const soloPrefs=soloLoad();
+let soloRun=null,soloAudioHold=0;
+function soloSave(){try{localStorage.setItem(soloKey,JSON.stringify(soloPrefs));}catch{}}
+function soloPhases(mode,cfg){
+ const phases=[];let total=0;
+ const add=(kind,secs,round=0)=>{if(secs<=0)return;const start=total;total+=secs*1000;phases.push({kind,start,end:total,round});};
+ add('prep',cfg.prep);
+ if(mode==='stopwatch')phases.push({kind:'clock',start:total,end:Infinity,round:0});
+ else if(mode==='countdown')add('countdown',cfg.work);
+ else for(let r=1;r<=cfg.count;r++){
+  add(mode==='emom'?'interval':'work',cfg.work,r);
+  if(r<cfg.count&&mode!=='emom')add('rest',cfg.rest,r);
+ }
+ return phases;
+}
+const soloPhaseLabels={prep:'Préparation',clock:'Temps écoulé',countdown:'Compte à rebours',interval:'Intervalle',work:'Effort',rest:'Repos'};
+function soloTime(s){
+ s=Math.max(0,s);
+ return (s>=3600?String(Math.floor(s/3600))+':':'')+
+ String(s>=3600?Math.floor(s/60)%60:Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+function soloElapsed(t,now=Date.now()){return Math.max(0,t.elapsed+(t.state==='running'?now-t.started:0));}
+function soloSample(t,now=Date.now()){
+ const elapsed=soloElapsed(t,now),idx=t.phases.findIndex(x=>elapsed<x.end),phase=t.phases[idx];
+ return {elapsed,idx,phase,seconds:!phase?0:phase.kind==='clock'?Math.floor((elapsed-phase.start)/1000):Math.ceil((phase.end-elapsed)/1000)};
+}
+function soloRunning(){return soloRun?.state==='running';}
+function soloWantsAudio(){return soloRunning()&&soloPrefs.volume>0;}
+function soloKeepsAudio(){return soloWantsAudio()||Date.now()<soloAudioHold;}
+function soloField(k,title,value){
+ return `<fieldset class="solo-field"><legend>${title}</legend><div class="solo-digits"><label><input type="number" inputmode="numeric" name="${k}M" min="0" max="${k==='prep'?10:99}" step="1" value="${Math.floor(value/60)}" required aria-label="${title}, minutes"><small>min</small></label><span>:</span><label><input type="number" inputmode="numeric" name="${k}S" min="0" max="59" step="1" value="${value%60}" required aria-label="${title}, secondes"><small>s</small></label></div></fieldset>`;
+}
+function soloSettings(){
+ const mode=soloPrefs.mode,cfg=soloPrefs.configs[mode],multi=['rounds','tabata','emom'].includes(mode);
+ return `<form id="solo-settings" class="card solo-settings"><div class="solo-field-grid">
+ ${mode==='stopwatch'?'':soloField('work',mode==='emom'?'Durée d’un intervalle':mode==='countdown'?'Durée':'Effort',cfg.work)}
+ ${mode==='rounds'||mode==='tabata'?soloField('rest','Repos',cfg.rest):''}
+ ${soloField('prep','Préparation',cfg.prep)}
+ ${multi?`<label class="solo-field"><span>${mode==='emom'?'Intervalles':'Rounds'}</span><input type="number" inputmode="numeric" name="count" min="1" max="120" step="1" value="${cfg.count}" required></label>`:''}</div></form>`;
+}
+function soloReadForm(form,requireValid=false){
+ if(!form)return !requireValid;
+ if(!form.checkValidity()){if(requireValid)form.reportValidity();return false;}
+ const cfg={...soloPrefs.configs[soloPrefs.mode]},n=name=>form.elements.namedItem(name)?.value;
+ for(const k of ['prep','work','rest'])if(n(k+'M')!==undefined){
+  const v=Number(n(k+'M'))*60+Number(n(k+'S'));
+  if(k==='work'&&v<1||k==='prep'&&v>600){
+   if(requireValid)toast(k==='work'?'La durée doit être d’au moins 1 seconde.':'La préparation est limitée à 10 minutes.');
+   return false;
+  }
+  cfg[k]=v;
+ }
+ if(n('count')!==undefined)cfg.count=Number(n('count'));
+ soloPrefs.configs[soloPrefs.mode]=cfg;soloSave();
+ return true;
+}
+function soloView(){
+ const mode=soloPrefs.mode,t=soloRun,isActive=t&&t.state!=='done',cfg=soloPrefs.configs[mode],phases=soloPhases(mode,cfg),total=phases.at(-1)?.end,lap=t?.laps?.length||0;
+ return `<section class="solo-page"><div class="page-head"><h1>Chrono</h1></div>
+ <label class="solo-mode" for="solo-mode"><span>Format</span><select id="solo-mode" ${isActive?'disabled':''}>${Object.entries(soloModes).map(([k,v])=>`<option value="${k}" ${k===mode?'selected':''}>${v.label}</option>`).join('')}</select></label>
+ <div class="card solo-display" data-solo-phase="ready">
+  <div id="solo-phase" aria-live="polite">${t?'':'Prêt'}</div>
+  <div id="solo-time" class="solo-time" role="timer" aria-label="Temps">${t?'00:00':soloTime((cfg.prep||cfg.work))}</div>
+  <div id="solo-round"></div><progress id="solo-progress" max="1" value="0" hidden aria-label="Progression de l’intervalle"></progress>
+  <div class="solo-controls">${!t||t.state==='done'?'<button type="submit" form="solo-settings" class="btn solo-start">Démarrer</button>':`<button type="button" class="btn solo-start" data-solo-cmd="toggle">${soloRunning()?'Pause':'Reprendre'}</button>`}
+  ${t?`<button type="button" class="btn secondary" data-solo-cmd="reset">Réinitialiser</button>`:''}
+  ${isActive&&mode==='stopwatch'?'<button type="button" class="btn secondary" id="solo-lap" data-solo-cmd="lap" disabled>Tour</button>':''}</div>
+ </div>
+ ${!isActive?soloSettings():''}
+ <label class="solo-sound" for="solo-volume"><span>Bips · 3 dernières secondes</span><select id="solo-volume">${Object.entries(soloVols).map(([v,label])=>`<option value="${v}" ${Number(v)===soloPrefs.volume?'selected':''}>${label}</option>`).join('')}</select></label>
+ <p class="muted solo-meta" id="solo-meta">${!t&&Number.isFinite(total)?'Total : '+soloTime(Math.round(total/1000)):''}</p>
+ ${lap?`<div class="card solo-laps"><h2>Tours</h2><ol>${t.laps.map((ms,i)=>`<li><span>Tour ${i+1}</span><b>${soloLapTime(ms-(t.laps[i-1]||0))}</b><span>${soloLapTime(ms)}</span></li>`).reverse().join('')}</ol></div>`:''}</section>`;
+}
+function soloLapTime(ms){return soloTime(Math.floor(ms/1000))+','+String(Math.floor(ms/10)%100).padStart(2,'0');}
+function soloSetText(el,s){if(el&&el.textContent!==s)el.textContent=s;}
+function soloPaint(sample){
+ const t=soloRun,b=$('#nav [data-page="chrono"]'),navText=b?.lastElementChild;
+ soloSetText(navText,t&&t.state!=='done'?soloTime(sample.seconds):'Chrono');
+ if(b){
+  b.classList.toggle('solo-nav-running',soloRunning());
+  if(t&&t.state!=='done')b.setAttribute('aria-label',soloRunning()?'Chrono en cours':'Chrono en pause');else b.removeAttribute('aria-label');
+ }
+ if(page!=='chrono'||!t)return;
+ const display=$('.solo-display'),{phase,seconds}=sample;
+ if(!display)return;
+ const kind=phase?.kind||'done';
+ if(display.dataset.soloPhase!==kind)display.dataset.soloPhase=kind;
+ soloSetText($('#solo-phase'),t.state==='done'?'Terminé':t.state==='paused'?'En pause · '+soloPhaseLabels[kind]:soloPhaseLabels[kind]);
+ soloSetText($('#solo-time'),soloTime(seconds));
+ soloSetText($('#solo-round'),phase?.round?`${kind==='interval'?'Intervalle':'Round'} ${phase.round} / ${t.cfg.count}`:t.state==='done'?'':phase?.kind==='prep'?'Avant le départ':'');
+ display.classList.toggle('solo-final',soloRunning()&&phase&&phase.kind!=='clock'&&seconds<=3);
+ const progress=$('#solo-progress');
+ if(progress){
+  progress.hidden=!phase||phase.kind==='clock';
+  if(!progress.hidden)progress.value=Math.max(0,Math.min(1,(sample.elapsed-phase.start)/(phase.end-phase.start)));
+ }
+ const lap=$('#solo-lap');if(lap)lap.disabled=!soloRunning()||kind!=='clock'||t.laps.length>=100;
+}
+function soloCue(t,sample,now){
+ const old=t.sample;
+ t.sample={...sample,at:now};
+ if(document.visibilityState!=='visible'||soloPrefs.volume===0||timerAudio?.state!=='running')return;
+ const key=`${sample.idx}:${sample.seconds}`,ending=sample.phase&&sample.phase.kind!=='clock'&&sample.seconds>=1&&sample.seconds<=3;
+ const boundary=old&&old.idx>=0&&old.idx!==sample.idx&&old.phase&&(sample.idx===old.idx+1||sample.idx===-1&&old.idx===t.phases.length-1)&&now-old.at<1400&&sample.elapsed-old.phase.end>=0&&sample.elapsed-old.phase.end<450;
+ if(boundary){soloAudioHold=now+420;timerTone(true,0,soloPrefs.volume);}
+ if(ending&&!t.cues.has(key)){t.cues.add(key);timerTone(false,boundary?0.34:0,soloPrefs.volume);}
+}
+function soloTick(now=Date.now()){
+ const t=soloRun;
+ if(!t){soloPaint(null);return;}
+ const s=soloSample(t,now);
+ if(t.state==='running')soloCue(t,s,now);
+ if(!s.phase&&t.state==='running'){
+  t.state='done';t.elapsed=t.phases.at(-1).end;t.started=0;
+  syncScreenLock();
+  if(page==='chrono')render();else soloPaint(s);
+  // Let the final tone ring before conceding the audio context.
+  setTimeout(()=>{if(!soloWantsAudio()&&(page!=='workout'||!db.draft||db.settings.timerSound===false))releaseTimerAudio();},450);
+  return;
+ }
+ soloPaint(s);
+}
+function soloStart(){
+ const form=$('#solo-settings');
+ if(!soloReadForm(form,true))return;
+ const mode=soloPrefs.mode,cfg={...soloPrefs.configs[mode]};
+ if(soloPrefs.volume)unlockTimerAudio(true);
+ soloRun={mode,cfg,state:'running',elapsed:0,started:Date.now(),phases:soloPhases(mode,cfg),cues:new Set(),sample:null,laps:[]};
+ render();syncScreenLock(true);
+}
+function soloHandle(cmd){
+ const t=soloRun;if(!t)return;
+ const now=Date.now(),s=soloSample(t,now);
+ if(cmd==='reset'){
+  soloRun=null;
+  if(page!=='workout')releaseTimerAudio();
+ }else if(cmd==='toggle'){
+  if(t.state==='running'){if(!s.phase){soloTick(now);return;}t.elapsed=s.elapsed;t.state='paused';t.started=0;t.sample=null;}
+  else if(t.state==='paused'){
+   if(soloPrefs.volume)unlockTimerAudio(true);
+   t.state='running';t.started=now;t.sample=null;
+  }
+ }else if(cmd==='lap'&&soloRunning()&&s.phase?.kind==='clock'&&t.laps.length<100)t.laps.push(Math.round(s.elapsed-s.phase.start));
+ render();syncScreenLock(true);
+}
+document.addEventListener('change',event=>{
+ const target=event.target;
+ if(target.id==='solo-mode'&&Object.hasOwn(soloModes,target.value)){
+  soloReadForm($('#solo-settings'));
+  soloPrefs.mode=target.value;soloRun=null;soloSave();render();
+ }else if(target.id==='solo-volume'){
+  soloPrefs.volume=Number(target.value);soloSave();
+  if(soloWantsAudio())unlockTimerAudio(true);
+  else if(!soloPrefs.volume&&page!=='workout')releaseTimerAudio();
+ }else if(target.closest('#solo-settings')&&soloReadForm($('#solo-settings'))){
+  const cfg=soloPrefs.configs[soloPrefs.mode],phases=soloPhases(soloPrefs.mode,cfg),total=phases.at(-1)?.end;
+  if(!soloRun)soloSetText($('#solo-time'),soloTime(cfg.prep||cfg.work));
+  soloSetText($('#solo-meta'),Number.isFinite(total)?'Total : '+soloTime(Math.round(total/1000)):'');
+ }
+});
+document.addEventListener('click',event=>{const el=event.target.closest('[data-solo-cmd]');if(el&&!el.disabled)soloHandle(el.dataset.soloCmd);});
+document.addEventListener('submit',event=>{if(event.target.id==='solo-settings'){event.preventDefault();soloStart();}});
+document.addEventListener('visibilitychange',()=>{
+ if(!soloRunning())return;
+ soloRun.sample=null;
+ if(document.visibilityState==='visible'&&soloWantsAudio())unlockTimerAudio(true);
+ soloTick();
+});
+setInterval(soloTick,100);
 
 setInterval(tick,500);
 render();
